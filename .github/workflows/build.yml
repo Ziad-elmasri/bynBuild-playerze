@@ -1,0 +1,69 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.10'
+          cache: true
+      - name: Generate Android project
+        run: |
+          flutter create --platforms=android --org com.ziadelmasri --project-name playerze .
+          rm -rf test
+          python3 tool/patch_android.py
+      - run: flutter pub get
+      - name: Pre-download libmpv (avoids Gradle download errors)
+        run: |
+          for f in ~/.pub-cache/hosted/pub.dev/media_kit_libs_android_video-*/android/build.gradle; do
+            for url in $(grep -oE 'https://github\.com/[^"'\'' ]+\.jar' "$f" | sort -u); do
+              tag=$(basename "$(dirname "$url")")
+              out="build/media_kit_libs_android_video/$tag/$(basename "$url")"
+              mkdir -p "$(dirname "$out")"
+              curl -fL --retry 3 -o "$out" "$url" || rm -f "$out"
+            done
+          done
+      - name: Signing key and build number
+        run: |
+          keytool -list -keystore native/debug.keystore -storepass android -alias androiddebugkey
+          mkdir -p ~/.android
+          cp native/debug.keystore ~/.android/debug.keystore
+          echo "BUILD=$((1000 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=$BUILD --dart-define=BUILD=$BUILD --dart-define=REPO=${{ github.repository }}
+      - name: Name the APK and write the release notes
+        run: |
+          app=$(grep -E '^name:' pubspec.yaml | awk '{print $2}')
+          full=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          version=${full%+*}
+          cp build/app/outputs/flutter-apk/app-release.apk "$app-v$version.apk"
+          git log -1 --pretty=%B > notes.txt
+          echo "APK=$app-v$version.apk" >> "$GITHUB_ENV"
+          echo "TITLE=$app v$version" >> "$GITHUB_ENV"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ env.BUILD }}
+          name: ${{ env.TITLE }}
+          body_path: notes.txt
+          files: ${{ env.APK }}
+          make_latest: true
+      - name: Keep the last 5 releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName \
+            --jq '[.[].tagName | select(startswith("build-"))] | sort_by(.[6:] | tonumber) | reverse | .[5:][]' \
+            | xargs -r -I{} gh release delete {} --yes --cleanup-tag

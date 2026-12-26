@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="6dp">
+        <ImageView android:id="@+id/w_art" android:layout_width="wrap_content" android:layout_height="match_parent" android:maxWidth="76dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:paddingLeft="10dp" android:paddingRight="4dp">
+        <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FFFFFFFF" android:textStyle="bold"/>
+        <TextView android:id="@+id/w_artist" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textSize="11sp" android:textColor="#CCFFFFFF" />
+        </LinearLayout>
+        <ImageView android:id="@+id/w_prev" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/w_prev" android:contentDescription="prev" />
+        <ImageView android:id="@+id/w_play" android:layout_width="40dp" android:layout_height="40dp" android:padding="6dp" android:src="@drawable/w_play" android:contentDescription="play" />
+        <ImageView android:id="@+id/w_next" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/w_next" android:contentDescription="next" />
+    </LinearLayout>
+</FrameLayout>
